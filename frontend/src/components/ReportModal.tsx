@@ -7,6 +7,7 @@ import {
   MAX_REPORT_COMMENT,
   REPORT_CONDITIONS,
   featureCenter,
+  submitReport,
   type LiveReport,
   type ReportCondition,
 } from '@/data/reportConditions';
@@ -34,26 +35,28 @@ export const ReportModal: React.FC<ReportModalProps> = ({ draft, features, onClo
   const [position, setPosition] = useState<[number, number] | undefined>(draft.position);
   const [condition, setCondition] = useState<ReportCondition | ''>('');
   const [comment, setComment] = useState('');
-  const [busy] = useState(false);
-  const [error] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const areas = [...features].sort((a, b) => a.properties.area_name.localeCompare(b.properties.area_name));
   const feature = features.find((f) => f.properties.grid_id === gridId);
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const at = position ?? (feature ? featureCenter(feature) : null);
     if (!at || !condition) return;
-    onSent({
-      id: `local-${Date.now()}`,
-      lat: at[0],
-      lon: at[1],
-      condition,
-      comment: comment.trim(),
-      area_name: feature?.properties.area_name ?? gridId,
-      grid_id: gridId,
-      created_at: new Date().toISOString(),
-    });
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await submitReport({ lat: at[0], lon: at[1], condition, comment });
+      if (result.ok) {
+        onSent(result.report);
+        return;
+      }
+      setError(result.error);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (

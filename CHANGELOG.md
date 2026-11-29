@@ -2,6 +2,16 @@
 
 Every change (also the ones made with an AI assistant): what, which files, why. Newest first.
 
+## 2026-11-29 · Fix citizen report submission ("Lapor kondisi", incident I-10)
+- `frontend/src/components/ReportModal.tsx`, `frontend/src/data/reportConditions.ts` (`submitReport`), and
+  `frontend/src/data/reportConditions.test.ts`: restored `POST /api/v1/reports` when submitting the "Lapor kondisi" form
+  (accidentally dropped in `1359b4a`), along with loading (`busy`) and error (`error`) state setters. Keeps all current
+  modal UI, styling, and pick-on-map behaviour intact.
+- On `201`, passes the backend-saved report (with its real `id`) to `onSent`, so the marker remains on the map after
+  `MapDashboard`'s `loadReports()` refresh. On `429` / `503` / network error, keeps the modal open, displays the backend
+  Indonesian `detail` message, and adds nothing to the map.
+- Added 4 Vitest unit tests for `submitReport` (frontend total 40 passed). Fixes incident I-10.
+
 ## 2026-11-28 · Route tab: searchable "Dari" and avoided-risk summary
 - `components/AreaPickerInput.tsx` (new): search box + list of the kecamatan on the map (dark mode stays dark when
   focused). `RoutePlanner.tsx`: "Dari" is now this box, so the route can start anywhere, not only at the selected area;

@@ -40,3 +40,43 @@ export function timeAgo(iso: string, now = Date.now()): string {
   if (min < 60) return `${min} menit lalu`;
   return `${Math.floor(min / 60)} jam lalu`;
 }
+
+export interface SubmitReportInput {
+  lat: number;
+  lon: number;
+  condition: ReportCondition;
+  comment: string;
+}
+
+export type SubmitReportResult =
+  | { ok: true; report: LiveReport }
+  | { ok: false; error: string };
+
+/** POST a citizen condition report to the Next.js proxy (/api/v1/reports -> FastAPI backend). */
+export async function submitReport(
+  payload: SubmitReportInput,
+  fetchFn: typeof fetch = fetch,
+): Promise<SubmitReportResult> {
+  try {
+    const res = await fetchFn('/api/v1/reports', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        lat: payload.lat,
+        lon: payload.lon,
+        condition: payload.condition,
+        comment: payload.comment.trim(),
+      }),
+    });
+    const body = await res.json().catch(() => null);
+    if (res.status === 201 && body?.id) {
+      return { ok: true, report: body as LiveReport };
+    }
+    return {
+      ok: false,
+      error: typeof body?.detail === 'string' ? body.detail : 'Laporan tidak bisa dikirim.',
+    };
+  } catch {
+    return { ok: false, error: 'Laporan tidak bisa dikirim.' };
+  }
+}
